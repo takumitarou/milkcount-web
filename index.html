@@ -16,6 +16,7 @@
     <nav class="tabs">
       <button id="tabHome" class="tab active">ホーム</button>
       <button id="tabWhiteboard" class="tab">書き写し</button>
+      <button id="tabSettings" class="tab">設定</button>
     </nav>
   </header>
 
@@ -27,12 +28,11 @@
           <div class="label">総乳量</div>
           <div id="homeTotalMilk" class="big">0.0ℓ</div>
         </div>
-        <div class="row gap">
-          <button id="btnResetAll" class="danger">全リセット</button>
-          <button id="btnAddHouse">ハウス追加</button>
-          <button id="btnVoiceTest">音声テスト</button>
-        </div>
-        <div class="hint">※音声は最初に一度ボタンを押す必要がある端末があります</div>
+        <!-- ★追加：ホームにハウス追加ボタン -->
+    <div class="row gap" style="margin-top:10px;">
+      <button id="btnAddHouse">ハウス追加</button>
+    </div>
+        <div class="hint">※操作・ボタン設定・全リセット・追加は「設定」タブにあります</div>
       </div>
 
       <div class="card">
@@ -77,7 +77,6 @@
         </div>
 
         <div id="countMilk" class="big center">0.0ℓ</div>
-
         <div id="countLines" class="counts"></div>
       </div>
 
@@ -114,6 +113,7 @@
             <div class="wbCell">デ</div>
             <div class="wbCell">初</div>
             <div class="wbCell">E</div>
+            <div class="wbCell">2回目</div>
             <div class="wbDivider"></div>
             <div class="wbCell head">乳量</div>
           </div>
@@ -127,6 +127,27 @@
           <div class="label">総乳量</div>
           <div id="wbTotalMilk" class="big">0.0ℓ</div>
         </div>
+      </div>
+    </section>
+
+    <!-- SETTINGS -->
+    <section id="viewSettings" class="view hidden">
+      <div class="card">
+        <div class="row between">
+          <div class="label">設定</div>
+          <div class="hint">※音声は最初に一度ボタンを押す必要がある端末があります</div>
+        </div>
+        <div class="row gap" style="margin-top:10px;">
+          <button id="btnResetAll2" class="danger">全リセット</button>
+          <button id="btnVoiceTest2">音声テスト</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="row between">
+          <div class="label">ボタンの設定</div>
+        </div>
+        <div id="btnsetList"></div>
       </div>
     </section>
   </main>
