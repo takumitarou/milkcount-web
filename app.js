@@ -4,6 +4,7 @@ const KEY_NEXTID = "mc_nextid_v1";
 const KEY_CALC = "mc_calc_v1";
 const KEY_WB_ORDER = "mc_wb_order_v1";
 const KEY_BTNSET = "mc_btnset_v1";
+const KEY_WB_ROW_ORDER = "mc_wb_row_order_v1";
 
 // ====== ボタン定義 ======
 const BUTTONS = [
@@ -109,6 +110,31 @@ function loadWBOrder(){
 }
 function saveWBOrder(ids){
   localStorage.setItem(KEY_WB_ORDER, JSON.stringify(ids));
+}
+
+// ====== 書き写し画面の行（並び替え可能な行のみ。H名・総本数・乳量は固定） ======
+const WB_ROWS = [
+  { key:"l2",     label:"2ℓ",   cls:"" },
+  { key:"l15",    label:"1.5ℓ", cls:"" },
+  { key:"l1",     label:"1ℓ",   cls:"" },
+  { key:"de",     label:"デ",   cls:"de" },
+  { key:"hatsu",  label:"初",   cls:"hatsu" },
+  { key:"e",      label:"E",    cls:"e" },
+  { key:"second", label:"2回目", cls:"" },
+];
+function loadWBRowOrder(){
+  const valid = WB_ROWS.map(r=>r.key);
+  let arr = [];
+  try{
+    const parsed = JSON.parse(localStorage.getItem(KEY_WB_ROW_ORDER) || "[]");
+    if(Array.isArray(parsed)) arr = parsed.filter(k=>valid.includes(k));
+  }catch(_){}
+  arr = [...new Set(arr)];
+  valid.forEach(k=>{ if(!arr.includes(k)) arr.push(k); });
+  return arr;
+}
+function saveWBRowOrder(keys){
+  localStorage.setItem(KEY_WB_ROW_ORDER, JSON.stringify(keys));
 }
 
 // ====== ボタン設定 ======
@@ -229,6 +255,70 @@ function playSound(label){
 }
 function voiceTest(){ playSound("Test"); }
 
+// ====== 確認・入力ダイアログ ======
+// window.confirm() / prompt() はブラウザや埋め込み環境によっては表示されず
+// 即キャンセル扱いになるため、ページ内のダイアログを使う。
+// withInput=false: OK→true / キャンセル→false
+// withInput=true : OK→入力文字列 / キャンセル→null
+function openModal(message, { withInput=false, defaultValue="", okDanger=false }={}){
+  return new Promise(resolve=>{
+    const overlay = document.createElement("div");
+    overlay.className = "modalOverlay";
+
+    const box = document.createElement("div");
+    box.className = "modalBox";
+    box.setAttribute("role", "dialog");
+    box.setAttribute("aria-modal", "true");
+
+    const msg = document.createElement("div");
+    msg.className = "modalMsg";
+    msg.textContent = message;
+    box.appendChild(msg);
+
+    let input = null;
+    if(withInput){
+      input = document.createElement("input");
+      input.type = "text";
+      input.className = "modalInput";
+      input.value = defaultValue;
+      box.appendChild(input);
+    }
+
+    const btns = document.createElement("div");
+    btns.className = "modalBtns";
+    const cancel = document.createElement("button");
+    cancel.textContent = "キャンセル";
+    const ok = document.createElement("button");
+    ok.textContent = "OK";
+    if(okDanger) ok.className = "danger";
+
+    const close = (result)=>{ overlay.remove(); resolve(result); };
+    const cancelResult = withInput ? null : false;
+    cancel.onclick = ()=> close(cancelResult);
+    ok.onclick = ()=> close(withInput ? input.value : true);
+    overlay.onclick = (e)=>{ if(e.target===overlay) close(cancelResult); };
+    if(input){
+      input.addEventListener("keydown", (e)=>{
+        if(e.key==="Enter"){ e.preventDefault(); ok.click(); }
+        if(e.key==="Escape"){ e.preventDefault(); cancel.click(); }
+      });
+    }
+
+    btns.appendChild(cancel);
+    btns.appendChild(ok);
+    box.appendChild(btns);
+    overlay.appendChild(box);
+    document.body.appendChild(overlay);
+    if(input){ input.focus(); input.select(); } else { ok.focus(); }
+  });
+}
+function appConfirm(message){
+  return openModal(message, { okDanger:true });
+}
+function appPrompt(message, defaultValue=""){
+  return openModal(message, { withInput:true, defaultValue });
+}
+
 // ====== DOM取得（無ければ落ちないようガード） ======
 const tabHome = document.getElementById("tabHome");
 const tabWhiteboard = document.getElementById("tabWhiteboard");
@@ -266,8 +356,8 @@ const houseList = document.getElementById("houseList");
 const homeTotalMilk = document.getElementById("homeTotalMilk");
 // ★追加：ホームのハウス追加
 const btnAddHouse = document.getElementById("btnAddHouse");
-if (btnAddHouse) btnAddHouse.onclick = () => {
-  const name = prompt("ハウス名（例: H10）");
+if (btnAddHouse) btnAddHouse.onclick = async () => {
+  const name = await appPrompt("ハウス名（例: H10）");
   if(!name || !name.trim()) return;
   const id = nextId();
   houses.push(newHouseObj(id, name.trim()));
@@ -314,23 +404,23 @@ function renderHouseList(){
 
     const btns = document.createElement("div");
     btns.className = "houseBtns";
-    btns.appendChild(pillBtn("名前変更", ()=>{
-      const v = prompt("新しいハウス名", h.name);
+    btns.appendChild(pillBtn("名前変更", async ()=>{
+      const v = await appPrompt("新しいハウス名", h.name);
       if(v && v.trim()){
         h.name = v.trim();
         saveHouses(houses);
         renderAll();
       }
     }));
-    btns.appendChild(pillBtn("個別リセット", ()=>{
-      if(confirm(`${h.name} のカウントをリセットします。よろしいですか？`)){
+    btns.appendChild(pillBtn("個別リセット", async ()=>{
+      if(await appConfirm(`${h.name} のカウントをリセットします。よろしいですか？`)){
         h.l2=0; h.l15=0; h.l1=0; h.de=0; h.hatsu=0; h.e=0; h.second=0;
         saveHouses(houses);
         renderAll();
       }
     }));
-    btns.appendChild(pillBtn("削除", ()=>{
-      if(confirm(`${h.name} を削除します。よろしいですか？`)){
+    btns.appendChild(pillBtn("削除", async ()=>{
+      if(await appConfirm(`${h.name} を削除します。よろしいですか？`)){
         houses = houses.filter(x=>x.id!==h.id);
         saveHouses(houses);
         const order = loadWBOrder().filter(id => houses.some(hh=>hh.id===id));
@@ -417,10 +507,10 @@ const btnGrid = document.getElementById("btnGrid");
 
 if(btnBackHome) btnBackHome.onclick = ()=>{ showView("home"); renderAll(); };
 
-if(btnResetHouse) btnResetHouse.onclick = ()=>{
+if(btnResetHouse) btnResetHouse.onclick = async ()=>{
   const h = houses.find(x=>x.id===selectedHouseId);
   if(!h) return;
-  if(confirm(`${h.name} のカウントをリセットします。よろしいですか？`)){
+  if(await appConfirm(`${h.name} のカウントをリセットします。よろしいですか？`)){
     h.l2=0; h.l15=0; h.l1=0; h.de=0; h.hatsu=0; h.e=0; h.second=0;
     saveHouses(houses);
     renderAll();
@@ -518,16 +608,77 @@ function renderCount(){
 const wbCols = document.getElementById("wbCols");
 const btnWBResetOrder = document.getElementById("btnWBResetOrder");
 
-if(btnWBResetOrder) btnWBResetOrder.onclick = ()=>{
-  if(confirm("書き写し画面の並び順を初期に戻します。よろしいですか？")){
+if(btnWBResetOrder) btnWBResetOrder.onclick = async ()=>{
+  if(await appConfirm("書き写し画面の並び順を初期に戻します。よろしいですか？")){
     localStorage.removeItem(KEY_WB_ORDER);
     renderAll();
   }
 };
 
+const btnWBResetRowOrder = document.getElementById("btnWBResetRowOrder");
+const wbRowLabels = document.getElementById("wbRowLabels");
+
+// 並び替えモード：ONのときだけ並び替え・リセットボタンを表示（保存しない＝開くたびOFF）
+const chkWBSortMode = document.getElementById("chkWBSortMode");
+if(chkWBSortMode){
+  chkWBSortMode.checked = false;
+  chkWBSortMode.addEventListener("change", ()=>{
+    if(viewWB) viewWB.classList.toggle("sortMode", chkWBSortMode.checked);
+  });
+}
+
+if(btnWBResetRowOrder) btnWBResetRowOrder.onclick = async ()=>{
+  if(await appConfirm("書き写し画面の行の並び順を初期に戻します。よろしいですか？")){
+    localStorage.removeItem(KEY_WB_ROW_ORDER);
+    renderAll();
+  }
+};
+
+function renderWBRowLabels(rows){
+  if(!wbRowLabels) return;
+  wbRowLabels.innerHTML = "";
+  rows.forEach((r, idx)=>{
+    const cell = document.createElement("div");
+    cell.className = "wbCell wbRowLabel";
+
+    const label = document.createElement("span");
+    label.textContent = r.label;
+
+    const move = document.createElement("div");
+    move.className = "wbRowMove";
+
+    const swap = (a, b)=>{
+      const keys = rows.map(x=>x.key);
+      [keys[a], keys[b]] = [keys[b], keys[a]];
+      saveWBRowOrder(keys);
+      renderAll();
+    };
+
+    const up = document.createElement("button");
+    up.textContent = "↑";
+    up.disabled = idx===0;
+    up.onclick = ()=> swap(idx-1, idx);
+
+    const down = document.createElement("button");
+    down.textContent = "↓";
+    down.disabled = idx===rows.length-1;
+    down.onclick = ()=> swap(idx, idx+1);
+
+    move.appendChild(up);
+    move.appendChild(down);
+    cell.appendChild(label);
+    cell.appendChild(move);
+    wbRowLabels.appendChild(cell);
+  });
+}
+
 function renderWhiteboard(){
   if(!viewWB || viewWB.classList.contains("hidden")) return;
   if(!wbCols) return;
+
+  const rowByKey = new Map(WB_ROWS.map(r=>[r.key, r]));
+  const rows = loadWBRowOrder().map(k=>rowByKey.get(k));
+  renderWBRowLabels(rows);
 
   const order = loadWBOrder();
   const byId = new Map(houses.map(h=>[h.id,h]));
@@ -590,18 +741,14 @@ function renderWhiteboard(){
       col.appendChild(c);
     };
 
-    addCell(String(h.l2));
-    addCell(String(h.l15));
-    addCell(String(h.l1));
-    addCell(String(h.de), "de");
-    addCell(String(h.hatsu), "hatsu");
-    addCell(String(h.e), "e");
-    addCell(String(h.second));
+    rows.forEach(r=> addCell(String(h[r.key]), r.cls));
 
     const div = document.createElement("div");
     div.className = "wbDivider";
     col.appendChild(div);
 
+    // 総本数：上の各行の数値をそのまま合計
+    addCell(String(h.l2 + h.l15 + h.l1 + h.de + h.hatsu + h.e + h.second));
     addCell(fmt0or1(milkLiters(h)));
 
     wbCols.appendChild(col);
@@ -615,8 +762,8 @@ const btnResetAll2 = document.getElementById("btnResetAll2");
 const btnVoiceTest2 = document.getElementById("btnVoiceTest2");
 const btnsetList = document.getElementById("btnsetList");
 
-if(btnResetAll2) btnResetAll2.onclick = ()=>{
-  if(confirm("すべてのハウスのカウントをリセットします。よろしいですか？")){
+if(btnResetAll2) btnResetAll2.onclick = async ()=>{
+  if(await appConfirm("すべてのハウスのカウントをリセットします。よろしいですか？")){
     houses.forEach(h=>{
       h.l2=0; h.l15=0; h.l1=0; h.de=0; h.hatsu=0; h.e=0; h.second=0;
     });

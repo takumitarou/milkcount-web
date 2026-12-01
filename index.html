@@ -97,8 +97,14 @@
     <!-- WHITEBOARD -->
     <section id="viewWhiteboard" class="view hidden">
       <div class="card">
-        <div class="row gap">
+        <label class="row gap">
+          <input id="chkWBSortMode" type="checkbox" />
+          <span class="mid">並び替えモード</span>
+        </label>
+        <!-- 並び替えモードONのときだけ表示 -->
+        <div class="row gap sortOnly" style="margin-top:10px;">
           <button id="btnWBResetOrder">書き写しの並びリセット</button>
+          <button id="btnWBResetRowOrder">行の並びリセット</button>
           <div class="hint">※この並びは「書き写し画面だけ」に保存されます</div>
         </div>
       </div>
@@ -107,14 +113,10 @@
         <div class="wbRow">
           <div class="wbFixed">
             <div class="wbCell head">H名</div>
-            <div class="wbCell">2ℓ</div>
-            <div class="wbCell">1.5ℓ</div>
-            <div class="wbCell">1ℓ</div>
-            <div class="wbCell">デ</div>
-            <div class="wbCell">初</div>
-            <div class="wbCell">E</div>
-            <div class="wbCell">2回目</div>
+            <!-- 並び替え可能な行の見出し（app.js の renderWhiteboard で描画） -->
+            <div id="wbRowLabels"></div>
             <div class="wbDivider"></div>
+            <div class="wbCell head">総本数</div>
             <div class="wbCell head">乳量</div>
           </div>
 

@@ -178,6 +178,42 @@ button:active{transform:scale(0.98);}
 }
 .wbMoveBtns{display:flex; gap:6px;}
 .wbMoveBtns button{padding:6px 8px; border-radius:10px;}
+.wbRowLabel{ justify-content:space-between; gap:4px; }
+.wbRowMove{ display:flex; gap:4px; }
+.wbRowMove button{ padding:4px 8px; border-radius:8px; font-size:14px; }
+.wbHeadRow{ min-height:var(--cellH); }
+
+/* 並び替えモードOFFのときは並び替え関連を隠す */
+#viewWhiteboard:not(.sortMode) .sortOnly,
+#viewWhiteboard:not(.sortMode) .wbMoveBtns,
+#viewWhiteboard:not(.sortMode) .wbRowMove{ display:none; }
+#viewWhiteboard.sortMode .wbFixed{ width:118px; }
+
+/* 確認ダイアログ */
+.modalOverlay{
+  position:fixed; inset:0;
+  background:rgba(0,0,0,0.4);
+  display:flex; align-items:center; justify-content:center;
+  padding:16px;
+  z-index:100;
+}
+.modalBox{
+  background:#fff;
+  border-radius:14px;
+  padding:16px;
+  width:100%;
+  max-width:360px;
+}
+.modalMsg{ font-weight:800; font-size:16px; line-height:1.5; }
+.modalInput{
+  width:100%;
+  margin-top:12px;
+  padding:10px;
+  border-radius:10px;
+  border:1px solid #ddd;
+  font-size:18px;
+}
+.modalBtns{ display:flex; justify-content:flex-end; gap:10px; margin-top:16px; }
 
 /* Settings */
 .setRow{
